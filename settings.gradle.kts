@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CrownConnect"
+rootProject.name = "CrownLink"
 include(":app")
  

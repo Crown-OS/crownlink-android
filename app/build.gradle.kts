@@ -12,11 +12,11 @@ plugins {
 }
 
 android {
-    namespace = "com.crownos.connect"
+    namespace = "com.crownos.link"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.crownos.connect"
+        applicationId = "com.crownos.link"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
@@ -60,7 +60,7 @@ android {
     }
 
     // Only needed to cross-compile the Rust engines (`-Pllts.cargoNdk=true`); arm64 only, since
-    // every device CrownConnect targets is arm64 and each extra ABI is another full engine build.
+    // every device CrownLink targets is arm64 and each extra ABI is another full engine build.
     ndkVersion = providers.gradleProperty("llts.ndkVersion").getOrElse("27.2.12479018")
 }
 

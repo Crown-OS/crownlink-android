@@ -48,7 +48,7 @@
     </queries>
 
     <application
-        android:name=".CrownConnectApplication"
+        android:name=".CrownLinkApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -57,7 +57,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
-        android:theme="@style/Theme.CrownConnect"
+        android:theme="@style/Theme.CrownLink"
         tools:targetApi="35">
 
         <activity
@@ -78,8 +78,8 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
-            android:taskAffinity="com.crownos.connect.display"
-            android:theme="@style/Theme.CrownConnect.Fullscreen"
+            android:taskAffinity="com.crownos.link.display"
+            android:theme="@style/Theme.CrownLink.Fullscreen"
             android:windowSoftInputMode="adjustNothing" />
 
         <activity
@@ -87,8 +87,8 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"
-            android:taskAffinity="com.crownos.connect.consent"
-            android:theme="@style/Theme.CrownConnect.Transparent" />
+            android:taskAffinity="com.crownos.link.consent"
+            android:theme="@style/Theme.CrownLink.Transparent" />
 
         <service
             android:name=".service.ConnectionService"
