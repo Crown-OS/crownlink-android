@@ -80,4 +80,13 @@ object Llts {
 
     /** Stops a stream's pipeline but keeps it negotiated, so a new surface can take over. */
     @JvmStatic external fun nativeDetachSurface(handle: Long, peer: String, index: Int)
+
+    /**
+     * Sends `peer` the application message `kind` (a message type name such as
+     * `"ListConversationsV1"`) with `bodyJson` in the shape `signal` events carry. `false` means
+     * the queue is full: wait for the `writable` event and send again. A malformed body throws
+     * `IllegalArgumentException`; a peer that is gone or does not share the message's feature
+     * throws `IllegalStateException`.
+     */
+    @JvmStatic external fun nativeSendSignal(handle: Long, peer: String, kind: String, bodyJson: String): Boolean
 }
