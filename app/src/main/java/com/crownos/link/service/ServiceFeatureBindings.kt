@@ -4,6 +4,7 @@ import com.crownos.link.commands.PeerCommandHandler
 import com.crownos.link.commands.RemoteCommandDispatcher
 import com.crownos.link.files.FileReceiver
 import com.crownos.link.input.InputRouter
+import com.crownos.link.links.OpenUriHandler
 import com.crownos.link.media.MediaSessionRouter
 import com.crownos.link.messages.MessageCounterSource
 import com.crownos.link.messages.MessageObserver
@@ -54,6 +55,7 @@ abstract class ServiceFeatureBindings {
     @Binds @IntoSet abstract fun phoneObservers(feature: PhoneObservers): ServiceFeature
     @Binds @IntoSet abstract fun messageRequests(handler: MessagesRequestHandler): SignalHandler
     @Binds @IntoSet abstract fun phoneRequests(handler: PhoneRequestHandler): SignalHandler
+    @Binds @IntoSet abstract fun links(handler: OpenUriHandler): SignalHandler
     @Binds @IntoSet abstract fun blobRequests(handler: BlobRequestHandler): SignalHandler
     @Binds @IntoSet abstract fun messageCounters(source: MessageCounterSource): CounterSource
     @Binds @IntoSet abstract fun callCounters(source: CallCounterSource): CounterSource
