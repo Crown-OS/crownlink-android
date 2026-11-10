@@ -12,10 +12,15 @@ import com.crownos.link.privileged.ShizukuAccess
 import com.crownos.link.discovery.DiscoveryCoordinator
 import com.crownos.link.permissions.AppPermission
 import com.crownos.link.permissions.SpecialAccess
+import com.crownos.link.protocol.Feature
+import com.crownos.link.runtime.DeviceRepository
 import com.crownos.link.service.ConnectionService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -30,7 +35,13 @@ class PermissionsViewModel @Inject constructor(
     private val shizuku: ShizukuAccess,
     private val grants: PrivilegedGrants,
     private val injectors: InputInjectors,
+    devices: DeviceRepository,
 ) : ViewModel() {
+    /** Features turned on for any paired device; a personal feature's permissions are listed only then. */
+    val enabledFeatures: StateFlow<Set<Feature>> = devices.devices
+        .map { list -> list.flatMapTo(mutableSetOf()) { it.enabled } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, devices.devices.value.flatMapTo(mutableSetOf()) { it.enabled })
+
     val shizukuStatus = shizuku.status
 
     private val grantReportState = MutableStateFlow<GrantReport?>(null)

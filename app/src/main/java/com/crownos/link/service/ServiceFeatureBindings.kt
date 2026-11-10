@@ -5,7 +5,19 @@ import com.crownos.link.commands.RemoteCommandDispatcher
 import com.crownos.link.files.FileReceiver
 import com.crownos.link.input.InputRouter
 import com.crownos.link.media.MediaSessionRouter
+import com.crownos.link.messages.MessageCounterSource
+import com.crownos.link.messages.MessageObserver
+import com.crownos.link.messages.MessagesRequestHandler
+import com.crownos.link.phone.CallCounterSource
+import com.crownos.link.phone.ContactCounterSource
+import com.crownos.link.phone.PhoneObservers
+import com.crownos.link.phone.PhoneRequestHandler
 import com.crownos.link.privileged.PrivilegedWiring
+import com.crownos.link.signals.BlobRequestHandler
+import com.crownos.link.signals.CounterSource
+import com.crownos.link.signals.CountersPublisher
+import com.crownos.link.signals.SignalDispatcher
+import com.crownos.link.signals.SignalHandler
 import com.crownos.link.state.BatteryPublisher
 import com.crownos.link.state.CallBridge
 import com.crownos.link.state.ClipboardBridge
@@ -36,4 +48,14 @@ abstract class ServiceFeatureBindings {
     @Binds @IntoSet abstract fun cursorHandoff(feature: CursorHandoff): ServiceFeature
     @Binds @IntoSet abstract fun unicursorCommands(handler: InputRouter): PeerCommandHandler
     @Binds @IntoSet abstract fun fileCommands(handler: FileReceiver): PeerCommandHandler
+    @Binds @IntoSet abstract fun signals(feature: SignalDispatcher): ServiceFeature
+    @Binds @IntoSet abstract fun counters(feature: CountersPublisher): ServiceFeature
+    @Binds @IntoSet abstract fun messageObserver(feature: MessageObserver): ServiceFeature
+    @Binds @IntoSet abstract fun phoneObservers(feature: PhoneObservers): ServiceFeature
+    @Binds @IntoSet abstract fun messageRequests(handler: MessagesRequestHandler): SignalHandler
+    @Binds @IntoSet abstract fun phoneRequests(handler: PhoneRequestHandler): SignalHandler
+    @Binds @IntoSet abstract fun blobRequests(handler: BlobRequestHandler): SignalHandler
+    @Binds @IntoSet abstract fun messageCounters(source: MessageCounterSource): CounterSource
+    @Binds @IntoSet abstract fun callCounters(source: CallCounterSource): CounterSource
+    @Binds @IntoSet abstract fun contactCounters(source: ContactCounterSource): CounterSource
 }

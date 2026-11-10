@@ -3,10 +3,18 @@ package com.crownos.link.permissions
 import android.Manifest
 import android.content.Context
 import android.os.Build
+import com.crownos.link.protocol.Feature
 import com.crownos.link.ui.kit.CrownIcons
 import com.crownos.link.util.Permissions
 
-enum class AppPermission(val title: String, val description: String, val icon: Int, val permissions: List<String>) {
+/** `feature` is set for permissions only a personal feature needs; they are asked for once it is turned on. */
+enum class AppPermission(
+    val title: String,
+    val description: String,
+    val icon: Int,
+    val permissions: List<String>,
+    val feature: Feature? = null,
+) {
     NearbyDevices(
         "Nearby devices",
         "Find your computers over Bluetooth and stay reachable",
@@ -36,6 +44,13 @@ enum class AppPermission(val title: String, val description: String, val icon: I
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CONTACTS,
         ),
+    ),
+    Messages(
+        "Text messages",
+        "Read and send this phone's SMS and MMS from your computer",
+        CrownIcons.MessageSquareText,
+        listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_PHONE_STATE),
+        Feature.Messages,
     );
 
     val applies: Boolean get() = permissions.isNotEmpty()
@@ -44,5 +59,13 @@ enum class AppPermission(val title: String, val description: String, val icon: I
 
     companion object {
         val essential = listOf(NearbyDevices, Notifications, Camera)
+
+        /** The runtime permissions `feature` cannot work without. */
+        fun neededBy(feature: Feature): List<String> = when (feature) {
+            Feature.Messages -> Messages.permissions
+            Feature.CallHistory -> listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE)
+            Feature.Contacts -> listOf(Manifest.permission.READ_CONTACTS)
+            else -> emptyList()
+        }
     }
 }

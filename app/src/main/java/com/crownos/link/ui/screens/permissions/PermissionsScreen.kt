@@ -38,7 +38,8 @@ fun PermissionsScreen(onBack: (() -> Unit)?) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     SettingsPage("Permissions", CrownIcons.ShieldCheck, onBack = onBack) {
         ShizukuCard(viewModel)
-        RuntimePermissionsCard(AppPermission.entries.filter { it.applies }, viewModel)
+        val enabledFeatures by viewModel.enabledFeatures.collectAsStateWithLifecycle()
+        RuntimePermissionsCard(AppPermission.entries.filter { it.applies && (it.feature == null || it.feature in enabledFeatures) }, viewModel)
         SpecialAccessCard(viewModel)
     }
 }

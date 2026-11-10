@@ -64,7 +64,9 @@ fun DeviceScreen(deviceId: String, onBack: (() -> Unit)?, onForgotten: () -> Uni
             )
         }
         FilesCard(transfer, receivedFiles, viewModel::dismissTransferFailure)
-        FeaturesCard(current, viewModel::setFeature)
+        val featureToggle = rememberFeatureToggle(viewModel::setFeature)
+        featureToggle.blocked?.let { FeaturePermissionHint(it, featureToggle.dismiss) }
+        FeaturesCard(current, featureToggle.toggle)
         if (Feature.Unicursor in current.enabled) CursorPlacementCard(current.name, computerEdge, viewModel::setComputerEdge)
         SettingsCardTitled("Device") {
             SettingRow("Forget this device", description = "Unpairs it on both ends") {

@@ -71,6 +71,12 @@ class NotificationBridge @Inject constructor(
         return send(action.actionIntent, fillIn)
     }
 
+    /** The active notifications `packageName` posted, for callers that need their actions. */
+    fun activeFrom(packageName: String): List<StatusBarNotification> =
+        runCatching { listener?.activeNotifications?.filter { it.packageName == packageName } }.getOrNull().orEmpty()
+
+    fun fire(action: Notification.Action): Boolean = send(action.actionIntent, Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND))
+
     private fun send(intent: PendingIntent?, fillIn: Intent): Boolean = try {
         intent?.send(context, 0, fillIn)
         intent != null
