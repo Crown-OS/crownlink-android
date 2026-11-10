@@ -2,10 +2,13 @@ package com.crownos.link.ui.screens.device
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.crownos.link.files.FilePusher
 import com.crownos.link.files.FileReceiver
 import com.crownos.link.files.IncomingTransfer
+import com.crownos.link.files.OutgoingTransfer
 import com.crownos.link.files.ReceivedFile
 import com.crownos.link.media.CodecProbe
 import com.crownos.link.media.MediaStream
@@ -53,6 +56,7 @@ class DeviceViewModel @AssistedInject constructor(
     private val runtime: LltsRuntime,
     private val screen: ScreenGeometry,
     private val files: FileReceiver,
+    private val pusher: FilePusher,
     private val preferences: AppPreferences,
     private val permissionChanges: PermissionChanges,
     mediaStreams: MediaStreams,
@@ -72,6 +76,16 @@ class DeviceViewModel @AssistedInject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     fun dismissTransferFailure() = files.dismissFailure()
+
+    val outgoing: StateFlow<OutgoingTransfer?> = pusher.current
+        .map { it?.takeIf { transfer -> transfer.peer == deviceId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
+
+    fun sendDocuments(documents: List<Uri>) {
+        pusher.sendDocuments(deviceId, documents)
+    }
+
+    fun dismissSendFailure() = pusher.dismissFailure()
 
     val streams: StateFlow<List<MediaStream>> = mediaStreams.streams
         .map { all -> all.values.filter { it.peer == deviceId } }

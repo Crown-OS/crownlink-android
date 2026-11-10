@@ -55,6 +55,7 @@ class FileReceiver @Inject constructor(
     private val devices: DeviceRepository,
     private val preferences: AppPreferences,
     private val notifications: TransferNotifications,
+    private val slot: FfspSlot,
 ) : ServiceFeature, PeerCommandHandler {
     private val currentState = MutableStateFlow<IncomingTransfer?>(null)
     val current: StateFlow<IncomingTransfer?> = currentState.asStateFlow()
@@ -69,6 +70,8 @@ class FileReceiver @Inject constructor(
     private var watchdog: Job? = null
     @Volatile
     private var handle = 0L
+    @Volatile
+    private var holdsSlot = false
     @Volatile
     private var offered: List<OfferedFile> = emptyList()
 
@@ -97,6 +100,8 @@ class FileReceiver @Inject constructor(
     }
 
     private fun connect(host: String) {
+        if (!slot.tryAcquire()) return fail("The phone is busy sending a file; send this one again when it is done")
+        holdsSlot = true
         inbox.mkdirs()
         val started = Ffsp.nativeStart(preferences.deviceName.value, inbox.absolutePath, stateDirectory.absolutePath)
         if (started == 0L) return fail("The file service did not start")
@@ -160,5 +165,9 @@ class FileReceiver @Inject constructor(
         val running = handle
         handle = 0L
         if (running != 0L) Ffsp.nativeStop(running)
+        if (holdsSlot) {
+            holdsSlot = false
+            slot.release()
+        }
     }
 }

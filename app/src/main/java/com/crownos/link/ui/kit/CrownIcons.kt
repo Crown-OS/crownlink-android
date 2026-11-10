@@ -77,4 +77,11 @@ object CrownIcons {
     val Activity = Lucide.drawable.lucide_ic_activity
     val MapPin = Lucide.drawable.lucide_ic_map_pin
     val ExternalLink = Lucide.drawable.lucide_ic_external_link
+    val FileUp = Lucide.drawable.lucide_ic_file_up
+    val ScanText = Lucide.drawable.lucide_ic_scan_text
+    val PenTool = Lucide.drawable.lucide_ic_pen_tool
+    val Undo2 = Lucide.drawable.lucide_ic_undo_2
+    val Redo2 = Lucide.drawable.lucide_ic_redo_2
+    val RotateCcw = Lucide.drawable.lucide_ic_rotate_ccw
+    val Send = Lucide.drawable.lucide_ic_send
 }

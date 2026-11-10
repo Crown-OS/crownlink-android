@@ -14,6 +14,8 @@ import javax.inject.Singleton
 
 private const val CHANNEL = "transfers"
 private const val PROGRESS_ID = 6
+private const val SEND_PROGRESS_ID = 8
+private const val SEND_RESULT_ID = 9
 private const val PROGRESS_INTERVAL_MILLIS = 500L
 private const val PROGRESS_SCALE = 1000
 
@@ -21,11 +23,12 @@ private const val PROGRESS_SCALE = 1000
 class TransferNotifications @Inject constructor(@ApplicationContext private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private var lastProgress = 0L
+    private var lastSendProgress = 0L
 
     init {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Files", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Files your computers send to this phone"
+                description = "Files moving between this phone and your computers"
             },
         )
     }
@@ -71,5 +74,35 @@ class TransferNotifications @Inject constructor(@ApplicationContext private val 
             .setAutoCancel(true)
             .build()
         manager.notify(PROGRESS_ID + 1, notification)
+    }
+
+    fun sending(transfer: OutgoingTransfer) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSendProgress < PROGRESS_INTERVAL_MILLIS && transfer.deliveredBytes < transfer.totalBytes) return
+        lastSendProgress = now
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(ServiceNotifications.smallIcon)
+            .setContentTitle("Sending ${transfer.fileName}")
+            .setContentText(if (transfer.waiting) "Waiting for ${transfer.peerName} to accept" else "To ${transfer.peerName}")
+            .setProgress(PROGRESS_SCALE, (transfer.fraction * PROGRESS_SCALE).toInt(), transfer.waiting)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+        manager.notify(SEND_PROGRESS_ID, notification)
+    }
+
+    fun sent(transfer: OutgoingTransfer) = result(transfer.fileName, "Sent to ${transfer.peerName}")
+
+    fun sendFailed(transfer: OutgoingTransfer, reason: String) = result("${transfer.fileName} was not sent", reason)
+
+    private fun result(title: String, text: String) {
+        manager.cancel(SEND_PROGRESS_ID)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(ServiceNotifications.smallIcon)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(SEND_RESULT_ID, notification)
     }
 }

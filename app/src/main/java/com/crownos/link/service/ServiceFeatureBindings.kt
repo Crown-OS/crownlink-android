@@ -2,6 +2,7 @@ package com.crownos.link.service
 
 import com.crownos.link.commands.PeerCommandHandler
 import com.crownos.link.commands.RemoteCommandDispatcher
+import com.crownos.link.files.FilePusher
 import com.crownos.link.files.FileReceiver
 import com.crownos.link.input.InputRouter
 import com.crownos.link.links.OpenUriHandler
@@ -57,6 +58,7 @@ abstract class ServiceFeatureBindings {
     @Binds @IntoSet abstract fun phoneRequests(handler: PhoneRequestHandler): SignalHandler
     @Binds @IntoSet abstract fun links(handler: OpenUriHandler): SignalHandler
     @Binds @IntoSet abstract fun blobRequests(handler: BlobRequestHandler): SignalHandler
+    @Binds @IntoSet abstract fun filePushes(handler: FilePusher): SignalHandler
     @Binds @IntoSet abstract fun messageCounters(source: MessageCounterSource): CounterSource
     @Binds @IntoSet abstract fun callCounters(source: CallCounterSource): CounterSource
     @Binds @IntoSet abstract fun contactCounters(source: ContactCounterSource): CounterSource
