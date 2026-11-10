@@ -28,6 +28,20 @@ import javax.inject.Singleton
 private const val TAG = "LltsRuntime"
 private const val EVENT_BUFFER = 1024
 
+/** What became of one application message handed to llts. */
+enum class SignalOutcome {
+    Sent,
+
+    /** The peer's queue is full: wait for its [LltsEvent.Writable] and send again. */
+    QueueFull,
+
+    /** The encoded message exceeds one reliable message; a page should be halved. */
+    TooLarge,
+
+    /** Malformed, over a cap, or the peer is gone or no longer shares the message's feature. */
+    Refused,
+}
+
 sealed interface RuntimeStatus {
     data object Stopped : RuntimeStatus
     data object Starting : RuntimeStatus
@@ -175,8 +189,31 @@ class LltsRuntime @Inject constructor(
 
     fun detachSurface(peer: String, index: Int) = call("detachSurface", Unit) { Llts.nativeDetachSurface(it, peer, index) }
 
+    /** Logs only the kind and peer: bodies carry messages, contacts and passwords. */
+    fun sendSignal(peer: String, kind: String, bodyJson: String): SignalOutcome {
+        val running = handle
+        if (running == 0L) return SignalOutcome.Refused
+        return try {
+            if (Llts.nativeSendSignal(running, peer, kind, bodyJson)) SignalOutcome.Sent else SignalOutcome.QueueFull
+        } catch (failure: IllegalArgumentException) {
+            if (failure.message.orEmpty().contains(MESSAGE_LIMIT_MARKER)) {
+                SignalOutcome.TooLarge
+            } else {
+                Log.w(TAG, "$kind to ${peer.take(PEER_LOG_CHARS)} refused: ${failure.message}")
+                SignalOutcome.Refused
+            }
+        } catch (failure: IllegalStateException) {
+            Log.w(TAG, "$kind to ${peer.take(PEER_LOG_CHARS)} not sent: ${failure.message}")
+            SignalOutcome.Refused
+        }
+    }
+
     private companion object {
         const val PUMP_JOIN_MILLIS = 2_000L
         const val TABLET_MIN_WIDTH_DP = 600
+        const val PEER_LOG_CHARS = 8
+
+        /** llts-android's `SignalTooLarge` reads "a N-byte KIND exceeds the M-byte message limit". */
+        const val MESSAGE_LIMIT_MARKER = "byte message limit"
     }
 }

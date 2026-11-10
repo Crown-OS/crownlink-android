@@ -113,6 +113,25 @@ sealed interface LltsEvent {
     @SerialName("fileOffer")
     data class FileOffer(val peer: String, val transferId: Long, val host: String? = null) : LltsEvent
 
+    /**
+     * An application message from `peer`: `kind` names its type (such as `"ListConversationsV1"`)
+     * and `body` holds it in the shape [Llts.nativeSendSignal] takes. A `FetchBlobV1` also carries
+     * its key parsed, already checked to belong to the feature the fetch named.
+     */
+    @Serializable
+    @SerialName("signal")
+    data class Signal(
+        val peer: String,
+        val kind: String,
+        val body: JsonElement,
+        @SerialName("parsed_key") val parsedKey: JsonElement? = null,
+    ) : LltsEvent
+
+    /** The queue that refused a [Llts.nativeSendSignal] to `peer` has room again. */
+    @Serializable
+    @SerialName("writable")
+    data class Writable(val peer: String) : LltsEvent
+
     /** Every key the peer holds down right now: release any other key it pressed here. */
     @Serializable
     @SerialName("inputKeys")

@@ -1,10 +1,25 @@
 package com.crownos.link.protocol
 
-enum class Feature { Mirror, Camera, Mic, Monitor, Unicursor, Calls, Clipboard, Notifications, Battery, Hotspot, Files }
+enum class Feature {
+    Mirror, Camera, Mic, Monitor, Unicursor, Calls, Clipboard, Notifications, Battery, Hotspot, Files,
+    Messages, CallHistory, Contacts, Capture, DragDrop, Cast, AudioHandoff, Focus, LiveActivities, WifiSharing, FindMy, Links;
+
+    /** The bit index messages such as `FetchBlobV1` name a feature by. */
+    val bit: Int get() = ordinal
+
+    companion object {
+        fun fromBit(bit: Int): Feature? = entries.getOrNull(bit)
+    }
+}
+
+object FeatureSets {
+    /** Features that expose personal data, credentials or location; never on by default. */
+    val PERSONAL: Set<Feature> = setOf(Feature.Messages, Feature.CallHistory, Feature.Contacts, Feature.WifiSharing, Feature.FindMy, Feature.Links)
+}
 
 enum class DeviceClass { Phone, Tablet, Watch, Computer }
 
-enum class Topic { DeviceInfo, Battery, MediaSession, CallState, Notifications, Clipboard, Volume, Hotspot }
+enum class Topic { DeviceInfo, Battery, MediaSession, CallState, Notifications, Clipboard, Volume, Hotspot, Focus, LiveActivities, AudioRoutes }
 
 enum class Direction { ToPeer, FromPeer }
 

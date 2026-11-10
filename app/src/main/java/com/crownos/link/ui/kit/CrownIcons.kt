@@ -67,4 +67,14 @@ object CrownIcons {
     val Sparkles = Lucide.drawable.lucide_ic_sparkles
     val TabletSmartphone = Lucide.drawable.lucide_ic_tablet_smartphone
     val Cable = Lucide.drawable.lucide_ic_cable
+    val MessageSquareText = Lucide.drawable.lucide_ic_message_square_text
+    val History = Lucide.drawable.lucide_ic_history
+    val Contact = Lucide.drawable.lucide_ic_contact
+    val Camera = Lucide.drawable.lucide_ic_camera
+    val HandGrab = Lucide.drawable.lucide_ic_hand_grab
+    val Headphones = Lucide.drawable.lucide_ic_headphones
+    val MoonStar = Lucide.drawable.lucide_ic_moon_star
+    val Activity = Lucide.drawable.lucide_ic_activity
+    val MapPin = Lucide.drawable.lucide_ic_map_pin
+    val ExternalLink = Lucide.drawable.lucide_ic_external_link
 }

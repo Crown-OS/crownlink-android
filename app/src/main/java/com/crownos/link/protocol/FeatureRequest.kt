@@ -18,6 +18,23 @@ data class VideoLimits(val maxWidth: Int, val maxHeight: Int, val maxFps: Int) {
         put("max_fps", maxFps)
     }
 
+    data class Cast(val direction: Direction, val limits: VideoLimits) : FeatureRequest {
+        override val feature get() = Feature.Cast
+        override fun toJson() = buildJsonObject {
+            put("Cast", buildJsonObject {
+                put("direction", direction.name)
+                put("limits", limits.toJson())
+            })
+        }
+    }
+
+    data class Audio(val direction: Direction) : FeatureRequest {
+        override val feature get() = Feature.AudioHandoff
+        override fun toJson() = buildJsonObject {
+            put("Audio", buildJsonObject { put("direction", direction.name) })
+        }
+    }
+
     companion object {
         fun parse(json: JsonObject?): VideoLimits? = json?.let {
             VideoLimits(
@@ -78,6 +95,23 @@ sealed interface FeatureRequest {
         }
     }
 
+    data class Cast(val direction: Direction, val limits: VideoLimits) : FeatureRequest {
+        override val feature get() = Feature.Cast
+        override fun toJson() = buildJsonObject {
+            put("Cast", buildJsonObject {
+                put("direction", direction.name)
+                put("limits", limits.toJson())
+            })
+        }
+    }
+
+    data class Audio(val direction: Direction) : FeatureRequest {
+        override val feature get() = Feature.AudioHandoff
+        override fun toJson() = buildJsonObject {
+            put("Audio", buildJsonObject { put("direction", direction.name) })
+        }
+    }
+
     companion object {
         fun parse(json: JsonElement): FeatureRequest? {
             val body = json.variantBody()
@@ -105,6 +139,13 @@ sealed interface FeatureRequest {
                         enumByName<Edge>(it.string("placement")) ?: Edge.Right,
                     )
                 }
+                "Cast" -> body?.let {
+                    Cast(
+                        enumByName<Direction>(it.string("direction")) ?: return null,
+                        VideoLimits.parse(it["limits"]?.jsonObject) ?: return null,
+                    )
+                }
+                "Audio" -> body?.let { Audio(enumByName<Direction>(it.string("direction")) ?: return null) }
                 else -> null
             }
         }
