@@ -30,13 +30,14 @@ private const val RESTRICTED_SETTINGS_HINT =
 class FeatureToggle(val toggle: (Feature, Boolean) -> Unit, val blocked: Feature?, val dismiss: () -> Unit)
 
 @Composable
-fun rememberFeatureToggle(onToggle: (Feature, Boolean) -> Unit): FeatureToggle {
+fun rememberFeatureToggle(onToggle: (Feature, Boolean) -> Unit, onPermissionsAnswered: () -> Unit): FeatureToggle {
     val context = LocalContext.current
     var requested by remember { mutableStateOf<Feature?>(null) }
     var blocked by remember { mutableStateOf<Feature?>(null) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
         if (results.values.any { !it }) blocked = requested
         requested = null
+        onPermissionsAnswered()
     }
     return FeatureToggle(
         toggle = { feature, enabled ->

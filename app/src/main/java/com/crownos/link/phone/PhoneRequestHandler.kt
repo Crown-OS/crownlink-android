@@ -19,6 +19,7 @@ import com.crownos.link.signals.SignalHandler
 import com.crownos.link.signals.SignalSender
 import com.crownos.link.signals.SortKeyCursor
 import com.crownos.link.signals.TimeCursor
+import com.crownos.link.signals.boundedLimit
 import com.crownos.link.util.Permissions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -49,22 +50,22 @@ class PhoneRequestHandler @Inject constructor(
         when (signal.kind) {
             Signals.ListCallLog.kind -> Signals.ListCallLog.decode(signal.body)?.let { request ->
                 served(signal.peer, request.request, Manifest.permission.READ_CALL_LOG, request.page.cursor, TimeCursor::parse) { after ->
-                    val page = PageCollector(CallLogEntry.serializer(), request.page.limit)
-                    callLog.page(page, after, request.page.limit, contactKeys(signal.peer))
+                    val page = PageCollector(CallLogEntry.serializer(), request.page.boundedLimit)
+                    callLog.page(page, after, request.page.boundedLimit, contactKeys(signal.peer))
                     pages.respond(signal.peer, request.request, Signals.CallLogPage, page) { items, next -> CallLogPage(request.request, items, next) }
                 }
             }
             Signals.ListVoicemail.kind -> Signals.ListVoicemail.decode(signal.body)?.let { request ->
                 served(signal.peer, request.request, Manifest.permission.READ_CALL_LOG, request.page.cursor, TimeCursor::parse) { after ->
-                    val page = PageCollector(Voicemail.serializer(), request.page.limit)
-                    voicemails.page(page, after, request.page.limit, contactKeys(signal.peer))
+                    val page = PageCollector(Voicemail.serializer(), request.page.boundedLimit)
+                    voicemails.page(page, after, request.page.boundedLimit, contactKeys(signal.peer))
                     pages.respond(signal.peer, request.request, Signals.VoicemailPage, page) { items, next -> VoicemailPage(request.request, items, next) }
                 }
             }
             Signals.ListContacts.kind -> Signals.ListContacts.decode(signal.body)?.let { request ->
                 served(signal.peer, request.request, Manifest.permission.READ_CONTACTS, request.page.cursor, SortKeyCursor::parse) { after ->
-                    val page = PageCollector(Contact.serializer(), request.page.limit)
-                    contacts.page(page, after, request.page.limit)
+                    val page = PageCollector(Contact.serializer(), request.page.boundedLimit)
+                    contacts.page(page, after, request.page.boundedLimit)
                     pages.respond(signal.peer, request.request, Signals.ContactPage, page) { items, next -> ContactPage(request.request, items, next) }
                 }
             }

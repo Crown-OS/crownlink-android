@@ -18,6 +18,7 @@ import com.crownos.link.signals.PageResponder
 import com.crownos.link.signals.SignalHandler
 import com.crownos.link.signals.SignalSender
 import com.crownos.link.signals.TimeCursor
+import com.crownos.link.signals.boundedLimit
 import com.crownos.link.util.Permissions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -49,8 +50,8 @@ class MessagesRequestHandler @Inject constructor(
             Signals.ListConversations.kind -> Signals.ListConversations.decode(signal.body)?.let { request ->
                 withPermission(signal.peer, request.request, Manifest.permission.READ_SMS) {
                     val after = request.page.cursor?.let { TimeCursor.parse(it) ?: return@withPermission foreignCursor(signal.peer, request.request) }
-                    val page = PageCollector(Conversation.serializer(), request.page.limit)
-                    provider.conversations(page, after, request.page.limit, contactResolver(signal.peer))
+                    val page = PageCollector(Conversation.serializer(), request.page.boundedLimit)
+                    provider.conversations(page, after, request.page.boundedLimit, contactResolver(signal.peer))
                     pages.respond(signal.peer, request.request, Signals.ConversationPage, page) { items, next ->
                         ConversationPage(request.request, items, next)
                     }
@@ -59,7 +60,7 @@ class MessagesRequestHandler @Inject constructor(
             Signals.ListMessages.kind -> Signals.ListMessages.decode(signal.body)?.let { request ->
                 withPermission(signal.peer, request.request, Manifest.permission.READ_SMS) {
                     val after = request.page.cursor?.let { ThreadPosition.parse(it) ?: return@withPermission foreignCursor(signal.peer, request.request) }
-                    val page = PageCollector(MessageItem.serializer(), request.page.limit)
+                    val page = PageCollector(MessageItem.serializer(), request.page.boundedLimit)
                     provider.threadMessages(request.threadId, page, after)
                     pages.respond(signal.peer, request.request, Signals.MessagePage, page) { items, next ->
                         MessagePage(request.request, request.threadId, items, next)

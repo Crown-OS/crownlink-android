@@ -1,11 +1,13 @@
 package com.crownos.link.signals
 
+import com.crownos.link.permissions.PermissionChanges
 import com.crownos.link.protocol.Feature
 import com.crownos.link.service.ServiceFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.util.EnumMap
 import javax.inject.Inject
@@ -21,17 +23,18 @@ private const val DEBOUNCE_MILLIS = 300L
 class CountersPublisher @Inject constructor(
     private val gate: FeatureGate,
     private val sender: SignalSender,
+    private val permissions: PermissionChanges,
     sources: Set<@JvmSuppressWildcards CounterSource>,
 ) : ServiceFeature {
     private val sources: Map<Feature, CounterSource> = sources.associateBy { it.feature }
     private val pending = EnumMap<Feature, Job>(Feature::class.java)
     private var scope: CoroutineScope? = null
-    private var watcher: Job? = null
+    private var watchers: List<Job> = emptyList()
 
     override fun start(scope: CoroutineScope) {
-        if (watcher != null) return
+        if (watchers.isNotEmpty()) return
         this.scope = scope
-        watcher = scope.launch {
+        val sharing = scope.launch {
             var previous = emptyMap<String, Set<Feature>>()
             gate.shared.collect { shared ->
                 shared.forEach { (peer, features) ->
@@ -41,11 +44,13 @@ class CountersPublisher @Inject constructor(
                 previous = shared
             }
         }
+        val granted = scope.launch { permissions.version.drop(1).collect { this@CountersPublisher.sources.keys.forEach(::changed) } }
+        watchers = listOf(sharing, granted)
     }
 
     override fun stop() {
-        watcher?.cancel()
-        watcher = null
+        watchers.forEach { it.cancel() }
+        watchers = emptyList()
         synchronized(pending) {
             pending.values.forEach { it.cancel() }
             pending.clear()

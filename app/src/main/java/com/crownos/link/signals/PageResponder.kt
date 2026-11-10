@@ -35,7 +35,11 @@ class PageResponder @Inject constructor(private val sender: SignalSender) {
                     sender.fail(peer, request, RequestError.TOO_LARGE, "one item is larger than a message")
                     return
                 }
-                else -> return
+                SignalOutcome.Refused, SignalOutcome.QueueFull -> {
+                    sender.fail(peer, request, RequestError.FAILED, "the phone could not send the page")
+                    return
+                }
+                SignalOutcome.Sent -> return
             }
         }
     }

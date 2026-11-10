@@ -12,6 +12,7 @@ import com.crownos.link.media.MediaStream
 import com.crownos.link.media.MediaStreams
 import com.crownos.link.media.RemoteDisplayActivity
 import com.crownos.link.media.StreamLimits
+import com.crownos.link.permissions.PermissionChanges
 import com.crownos.link.protocol.BatteryDocument
 import com.crownos.link.protocol.Direction
 import com.crownos.link.protocol.Edge
@@ -53,6 +54,7 @@ class DeviceViewModel @AssistedInject constructor(
     private val screen: ScreenGeometry,
     private val files: FileReceiver,
     private val preferences: AppPreferences,
+    private val permissionChanges: PermissionChanges,
     mediaStreams: MediaStreams,
 ) : ViewModel() {
     val computerEdge: StateFlow<Edge?> = preferences.computerEdges
@@ -113,6 +115,8 @@ class DeviceViewModel @AssistedInject constructor(
     fun send(command: PeerCommand) = runtime.sendCommand(deviceId, command.toJson())
 
     fun setFeature(feature: Feature, enabled: Boolean) = runtime.setFeature(deviceId, feature, enabled)
+
+    fun permissionsChanged() = permissionChanges.changed()
 
     fun startFeature(request: FeatureRequest) = runtime.startFeature(deviceId, request)
 

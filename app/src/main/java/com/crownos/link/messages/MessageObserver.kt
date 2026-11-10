@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.crownos.link.permissions.PermissionChanges
 import com.crownos.link.protocol.Feature
 import com.crownos.link.protocol.MessageChange
 import com.crownos.link.protocol.MessageEvent
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -49,6 +51,7 @@ class MessageObserver @Inject constructor(
     private val sender: SignalSender,
     private val counters: CountersPublisher,
     private val counterSource: MessageCounterSource,
+    private val permissions: PermissionChanges,
 ) : ServiceFeature {
     private val scanning = Mutex()
     private var known: Map<String, Fingerprint>? = null
@@ -59,9 +62,9 @@ class MessageObserver @Inject constructor(
     override fun start(scope: CoroutineScope) {
         if (watching != null) return
         watching = scope.launch {
-            gate.shared.map { shared -> shared.values.any { Feature.Messages in it } }
-                .distinctUntilChanged()
-                .collect { wanted -> if (wanted) observe(scope) else unobserve() }
+            val wanted = gate.shared.map { shared -> shared.values.any { Feature.Messages in it } }.distinctUntilChanged()
+            combine(wanted, permissions.version) { messagesShared, _ -> messagesShared }
+                .collect { messagesShared -> if (messagesShared) observe(scope) else unobserve() }
         }
     }
 

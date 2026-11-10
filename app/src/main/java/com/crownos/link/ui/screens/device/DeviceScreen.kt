@@ -64,7 +64,7 @@ fun DeviceScreen(deviceId: String, onBack: (() -> Unit)?, onForgotten: () -> Uni
             )
         }
         FilesCard(transfer, receivedFiles, viewModel::dismissTransferFailure)
-        val featureToggle = rememberFeatureToggle(viewModel::setFeature)
+        val featureToggle = rememberFeatureToggle(viewModel::setFeature, viewModel::permissionsChanged)
         featureToggle.blocked?.let { FeaturePermissionHint(it, featureToggle.dismiss) }
         FeaturesCard(current, featureToggle.toggle)
         if (Feature.Unicursor in current.enabled) CursorPlacementCard(current.name, computerEdge, viewModel::setComputerEdge)

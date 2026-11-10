@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.telephony.SmsManager
 import com.crownos.link.protocol.Feature
 import com.crownos.link.protocol.MessageCapabilities
@@ -38,7 +39,9 @@ class MessageCounterSource @Inject constructor(
      */
     private fun capabilities(): MessageCapabilities {
         var capabilities = MessageCapabilities.NONE
-        val telephony = context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+        val telephony = context.packageManager.hasSystemFeature(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) PackageManager.FEATURE_TELEPHONY_MESSAGING else PackageManager.FEATURE_TELEPHONY,
+        )
         if (telephony && Permissions.granted(context, Manifest.permission.SEND_SMS)) capabilities += MessageCapabilities.SEND_SMS
         if (context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) == true) capabilities += MessageCapabilities.MARK_READ
         return capabilities

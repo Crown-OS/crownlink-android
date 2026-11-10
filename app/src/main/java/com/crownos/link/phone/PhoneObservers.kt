@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
+import com.crownos.link.permissions.PermissionChanges
 import com.crownos.link.protocol.Feature
 import com.crownos.link.service.ServiceFeature
 import com.crownos.link.signals.CountersPublisher
@@ -16,6 +17,7 @@ import com.crownos.link.util.Permissions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -33,6 +35,7 @@ class PhoneObservers @Inject constructor(
     private val counters: CountersPublisher,
     private val calls: CallCounterSource,
     private val contacts: ContactCounterSource,
+    private val permissions: PermissionChanges,
 ) : ServiceFeature {
     private inner class Watch(val feature: Feature, val uri: Uri, val permission: String, val onChange: () -> Unit) {
         var observer: ContentObserver? = null
@@ -72,8 +75,8 @@ class PhoneObservers @Inject constructor(
     override fun start(scope: CoroutineScope) {
         if (job != null) return
         job = scope.launch {
-            gate.shared.map { shared -> watches.map { watch -> shared.values.any { watch.feature in it } } }
-                .distinctUntilChanged()
+            val wanted = gate.shared.map { shared -> watches.map { watch -> shared.values.any { watch.feature in it } } }.distinctUntilChanged()
+            combine(wanted, permissions.version) { shared, _ -> shared }
                 .collect { wanted -> watches.zip(wanted).forEach { (watch, on) -> watch.update(on) } }
         }
     }

@@ -1,5 +1,7 @@
 package com.crownos.link.signals
 
+import com.crownos.link.protocol.PageRequest
+
 /** The caps of llts-signaling's `message/limits.rs`, which llts-android enforces on every send. */
 object WireLimits {
     const val PAGE_BUDGET_BYTES = 48 * 1024
@@ -16,3 +18,6 @@ object WireLimits {
     const val MAX_MIME_BYTES = 255
     const val MAX_DETAIL_BYTES = 256
 }
+
+/** The requested page length within what one page may hold. */
+val PageRequest.boundedLimit: Int get() = limit.coerceIn(1, WireLimits.MAX_PAGE_ITEMS)

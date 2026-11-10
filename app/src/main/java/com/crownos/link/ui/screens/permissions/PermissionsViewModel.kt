@@ -11,6 +11,7 @@ import com.crownos.link.privileged.PrivilegedGrants
 import com.crownos.link.privileged.ShizukuAccess
 import com.crownos.link.discovery.DiscoveryCoordinator
 import com.crownos.link.permissions.AppPermission
+import com.crownos.link.permissions.PermissionChanges
 import com.crownos.link.permissions.SpecialAccess
 import com.crownos.link.protocol.Feature
 import com.crownos.link.runtime.DeviceRepository
@@ -36,6 +37,7 @@ class PermissionsViewModel @Inject constructor(
     private val grants: PrivilegedGrants,
     private val injectors: InputInjectors,
     devices: DeviceRepository,
+    private val permissionChanges: PermissionChanges,
 ) : ViewModel() {
     /** Features turned on for any paired device; a personal feature's permissions are listed only then. */
     val enabledFeatures: StateFlow<Set<Feature>> = devices.devices
@@ -86,6 +88,7 @@ class PermissionsViewModel @Inject constructor(
         specialState.value = specialSnapshot()
         val current = snapshot()
         if (current == grantedState.value) return
+        permissionChanges.changed()
         grantedState.value = current
         discovery.onPermissionsChanged()
         ConnectionService.refreshForegroundTypes(context)
