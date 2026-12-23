@@ -89,4 +89,11 @@ object Llts {
      * throws `IllegalStateException`.
      */
     @JvmStatic external fun nativeSendSignal(handle: Long, peer: String, kind: String, bodyJson: String): Boolean
+
+    @JvmStatic external fun nativeSendFile(handle: Long, peer: String, path: String): Long
+
+    @JvmStatic external fun nativeCancelFile(handle: Long, peer: String, transferId: Long)
+
+    @JvmStatic external fun nativeOpenLane(handle: Long, peer: String, medium: Int): Int
+    @JvmStatic external fun nativeAdvertisePsm(handle: Long, peer: String, psm: Int)
 }

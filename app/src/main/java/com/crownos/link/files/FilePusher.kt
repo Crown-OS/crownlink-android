@@ -9,6 +9,7 @@ import com.crownos.link.llts.LltsEvent
 import com.crownos.link.protocol.Feature
 import com.crownos.link.protocol.FilePush
 import com.crownos.link.protocol.Signals
+import com.crownos.link.runtime.LltsRuntime
 import com.crownos.link.runtime.SignalOutcome
 import com.crownos.link.settings.AppPreferences
 import com.crownos.link.signals.FeatureGate
@@ -19,6 +20,11 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,21 +52,19 @@ data class OutgoingTransfer(
     val deliveredBytes: Long,
     val totalBytes: Long,
     val waiting: Boolean,
+    val transferId: Long = 0,
     val failure: String? = null,
 ) {
     val fraction: Float get() = if (totalBytes > 0) deliveredBytes.toFloat() / totalBytes else 0f
 }
 
-/**
- * Sends files to a computer: announces each with `FilePushV1`, and once the computer answers
- * `FileListeningV1` with the address its ffsp receiver bound, dials it and offers the file.
- * Files go one at a time, in the order they were handed over.
- */
+/** Sends one file at a time over LLTS. Older peers use FFSP. */
 @Singleton
 class FilePusher @Inject constructor(
     @ApplicationContext private val context: Context,
     @ApplicationScope private val scope: CoroutineScope,
     private val sender: SignalSender,
+    private val runtime: LltsRuntime,
     private val gate: FeatureGate,
     private val preferences: AppPreferences,
     private val slot: FfspSlot,
@@ -73,9 +77,7 @@ class FilePusher @Inject constructor(
     private val currentState = MutableStateFlow<OutgoingTransfer?>(null)
     val current: StateFlow<OutgoingTransfer?> = currentState.asStateFlow()
 
-    init {
-        scope.launch(Dispatchers.IO) { queue.withLock { OutgoingFiles.purge(context) } }
-    }
+    private val cleanup = scope.launch(Dispatchers.IO) { OutgoingFiles.purge(context) }
 
     override val kinds = setOf(Signals.FileListening.kind)
 
@@ -87,6 +89,7 @@ class FilePusher @Inject constructor(
     }
 
     fun sendDocuments(peer: String, documents: List<Uri>): Job = scope.launch(Dispatchers.IO) {
+        cleanup.join()
         queue.withLock {
             documents.forEach { uri ->
                 val outgoing = OutgoingFiles.copy(context, uri)
@@ -95,8 +98,20 @@ class FilePusher @Inject constructor(
         }
     }
 
-    fun sendFiles(peer: String, files: List<OutgoingFile>): Job = scope.launch(Dispatchers.IO) {
-        queue.withLock { files.forEach { push(peer, it) } }
+    internal suspend fun enqueueShare(peer: String, content: SharedContent): Boolean = withContext(Dispatchers.IO) {
+        cleanup.join()
+        if (!gate.allowed(peer, Feature.Files)) return@withContext false
+        content.stage(context) { files ->
+            if (!gate.allowed(peer, Feature.Files)) return@stage false
+            scope.launch(Dispatchers.IO) {
+                queue.withLock { files.forEach { push(peer, it) } }
+            }
+            true
+        }
+    }
+
+    fun cancel(transfer: OutgoingTransfer) {
+        if (transfer.transferId != 0L) runtime.cancelFile(transfer.peer, transfer.transferId)
     }
 
     fun dismissFailure() = currentState.update { it?.takeIf { transfer -> transfer.failure == null } }
@@ -120,6 +135,8 @@ class FilePusher @Inject constructor(
 
     private suspend fun deliver(transfer: OutgoingTransfer, file: File): String? {
         if (!gate.allowed(transfer.peer, Feature.Files)) return "${transfer.peerName} does not take files from this phone"
+        val multipath = sendOnLanes(transfer, file)
+        if (multipath != null) return multipath.failure
         val announcement = Announcement(transfer.peer, Random.nextLong(1, FFSP_TRANSFER_IDS))
         val listener = CompletableDeferred<String>()
         listeners[announcement] = listener
@@ -137,6 +154,46 @@ class FilePusher @Inject constructor(
             }
         } finally {
             listeners.remove(announcement)
+        }
+    }
+
+    private data class LaneResult(val failure: String?)
+
+    private suspend fun sendOnLanes(transfer: OutgoingTransfer, file: File): LaneResult? = coroutineScope {
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            runtime.events.first { event ->
+                when (event) {
+                    is LltsEvent.FileSent -> event.peer == transfer.peer && event.source == file.absolutePath
+                    is LltsEvent.FileFailed -> event.peer == transfer.peer && event.source == file.absolutePath
+                    is LltsEvent.FileProgress -> {
+                        if (event.peer == transfer.peer && event.source == file.absolutePath) {
+                            progress(event.delivered, event.total)
+                        }
+                        false
+                    }
+                    else -> false
+                }
+            }
+        }
+        var transferId = 0L
+        try {
+            try {
+                withContext(NonCancellable) {
+                    transferId = runtime.sendFile(transfer.peer, file.absolutePath)
+                }
+            } catch (failure: RuntimeException) {
+                return@coroutineScope LaneResult(failure.message ?: "Could not send the file")
+            }
+            if (transferId == 0L) return@coroutineScope null
+            currentState.update { it?.copy(waiting = false, transferId = transferId) }
+            when (val event = withTimeoutOrNull(30 * 60_000L) { result.await() }) {
+                is LltsEvent.FileSent -> LaneResult(null)
+                is LltsEvent.FileFailed -> LaneResult(event.reason)
+                else -> LaneResult("The computer did not confirm the transfer")
+            }
+        } finally {
+            if (transferId != 0L && (!result.isCompleted || result.isCancelled)) runtime.cancelFile(transfer.peer, transferId)
+            result.cancel()
         }
     }
 

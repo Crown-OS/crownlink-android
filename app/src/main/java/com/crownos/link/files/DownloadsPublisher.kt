@@ -21,13 +21,15 @@ object DownloadsPublisher {
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
         val copied = runCatching {
-            resolver.openOutputStream(uri)?.use { output -> source.inputStream().use { it.copyTo(output) } }
+            val output = resolver.openOutputStream(uri) ?: error("Cannot open download")
+            output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
+            val ready = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+            check(resolver.update(uri, ready, null, null) == 1)
         }.isSuccess
         if (!copied) {
             resolver.delete(uri, null, null)
             return null
         }
-        resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         source.delete()
         return uri
     }

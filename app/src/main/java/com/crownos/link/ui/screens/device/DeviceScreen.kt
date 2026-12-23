@@ -36,6 +36,7 @@ fun DeviceScreen(deviceId: String, onBack: (() -> Unit)?, onForgotten: () -> Uni
     val states by viewModel.states.collectAsStateWithLifecycle()
     val streams by viewModel.streams.collectAsStateWithLifecycle()
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
+    val receiving by viewModel.receiving.collectAsStateWithLifecycle()
     val receivedFiles by viewModel.receivedFiles.collectAsStateWithLifecycle()
     val outgoing by viewModel.outgoing.collectAsStateWithLifecycle()
     val computerEdge by viewModel.computerEdge.collectAsStateWithLifecycle()
@@ -64,9 +65,12 @@ fun DeviceScreen(deviceId: String, onBack: (() -> Unit)?, onForgotten: () -> Uni
                 viewModel::send,
             )
         }
-        FilesCard(transfer, receivedFiles, viewModel::dismissTransferFailure)
+        receiving.forEach { receipt ->
+            FilesCard(receipt, emptyList(), viewModel::dismissTransferFailure, viewModel::cancelReceipt)
+        }
+        FilesCard(transfer, receivedFiles, viewModel::dismissTransferFailure, viewModel::cancelReceipt)
         if (current.connected && Feature.Files in current.available) {
-            SendCard(current.name, outgoing, viewModel::sendDocuments, viewModel::dismissSendFailure)
+            SendCard(current.name, outgoing, viewModel::sendDocuments, viewModel::dismissSendFailure, viewModel::cancelSend)
         }
         val featureToggle = rememberFeatureToggle(viewModel::setFeature, viewModel::permissionsChanged)
         featureToggle.blocked?.let { FeaturePermissionHint(it, featureToggle.dismiss) }

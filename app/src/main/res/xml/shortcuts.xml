@@ -1,0 +1,6 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.crownos.link.share.SendToDeviceActivity">
+        <data android:mimeType="*/*" />
+        <category android:name="com.crownos.link.category.SEND_TO_DEVICE" />
+    </share-target>
+</shortcuts>

@@ -13,6 +13,7 @@ data class StartConfig(
     val videoCodecs: List<VideoCodec>,
     val audioCodecs: List<String> = listOf("Opus"),
     val features: List<Feature> = Feature.entries,
+    val powerSaver: Boolean = false,
 ) {
     fun toJson(): String = ProtocolJson.encodeToString(serializer(), this)
 }

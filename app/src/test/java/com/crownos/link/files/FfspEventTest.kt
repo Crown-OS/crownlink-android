@@ -9,6 +9,18 @@ import org.junit.Test
 
 class FfspEventTest {
     @Test
+    fun nativeReceiptAndCancellationKeepTheSameUnsignedTransferId() {
+        assertEquals(
+            LltsEvent.FileReceiving("ab", 4294967295L, "note.txt", 0, 8),
+            LltsEvents.decode("""{"type":"fileReceiving","peer":"ab","transferId":4294967295,"name":"note.txt","delivered":0,"total":8}"""),
+        )
+        assertEquals(
+            LltsEvent.FileFailed("ab", "Transfer cancelled", transferId = 4294967295L),
+            LltsEvents.decode("""{"type":"fileFailed","peer":"ab","transferId":4294967295,"reason":"Transfer cancelled"}"""),
+        )
+    }
+
+    @Test
     fun engineEventsParseIntoTheirKinds() {
         assertEquals(
             FfspEvent.Offered("d", 3, listOf(OfferedFile("report.pdf", 2048))),

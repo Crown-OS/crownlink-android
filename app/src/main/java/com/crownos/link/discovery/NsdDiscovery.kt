@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import com.crownos.link.util.hexToBytesOrNull
+import com.crownos.link.util.isLltsEndpoint
 import com.crownos.link.util.toHex
 import com.crownos.link.util.toSocketAddressString
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -104,7 +105,7 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) {
         val beacon = info.attributes[TXT_BEACON]?.toString(Charsets.US_ASCII)?.hexToBytesOrNull() ?: return
         if (beacon.toHex() in ownBeaconHex) return
         val port = info.attributes[TXT_PORT]?.toString(Charsets.US_ASCII)?.toIntOrNull() ?: info.port
-        val addresses = info.addresses().map { it.toSocketAddressString(port) }
+        val addresses = info.addresses().filter { it.isLltsEndpoint() }.map { it.toSocketAddressString(port) }
         if (addresses.isEmpty()) return
         beaconsByService[info.serviceName] = beacon
         sink?.onPresence(beacon, addresses.joinToString(",", "[", "]") { "\"$it\"" }, true)

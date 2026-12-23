@@ -25,7 +25,7 @@ import com.crownos.link.ui.layout.SettingsCardTitled
 import com.crownos.link.ui.layout.SettingsDivider
 
 @Composable
-fun FilesCard(transfer: IncomingTransfer?, received: List<ReceivedFile>, onDismissFailure: () -> Unit) {
+fun FilesCard(transfer: IncomingTransfer?, received: List<ReceivedFile>, onDismissFailure: () -> Unit, onCancel: (IncomingTransfer) -> Unit) {
     if (transfer == null && received.isEmpty()) return
     val context = LocalContext.current
     transfer?.failure?.let {
@@ -41,6 +41,9 @@ fun FilesCard(transfer: IncomingTransfer?, received: List<ReceivedFile>, onDismi
                         icon = CrownIcons.FileDown,
                     )
                     CrownProgressBar(transfer.fraction, Modifier.fillMaxWidth())
+                    if (transfer.transferId != 0L) {
+                        CrownButton("Cancel", { onCancel(transfer) }, size = ButtonSize.Small)
+                    }
                 }
             }
             if (received.isNotEmpty()) SettingsDivider()

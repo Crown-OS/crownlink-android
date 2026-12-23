@@ -38,6 +38,16 @@ private const val EXPIRY_SWEEP_MILLIS = 10_000L
 @Singleton
 class BleDiscovery @Inject constructor(@ApplicationContext private val context: Context) {
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
+    private var connectable = false
+    private var currentBeacons = emptyList<ByteArray>()
+
+    @Synchronized
+    fun setConnectable(enabled: Boolean) {
+        if (connectable == enabled) return
+        connectable = enabled
+        advertise(currentBeacons)
+    }
+
     private val advertisingSets = mutableListOf<AdvertisingSetCallback>()
     private val sightings = ConcurrentHashMap<String, Sighting>()
     private var sink: PresenceSink? = null
@@ -56,14 +66,15 @@ class BleDiscovery @Inject constructor(@ApplicationContext private val context: 
     @SuppressLint("MissingPermission")
     @Synchronized
     fun advertise(beacons: List<ByteArray>) {
-        val advertiser = adapter?.takeIf { it.isEnabled }?.bluetoothLeAdvertiser
+        currentBeacons = beacons
+        val advertiser = runCatching { adapter?.takeIf { it.isEnabled }?.bluetoothLeAdvertiser }.getOrNull()
         advertisingSets.forEach { callback -> runCatching { advertiser?.stopAdvertisingSet(callback) } }
         advertisingSets.clear()
         if (advertiser == null || !canAdvertise) return
         val parameters = AdvertisingSetParameters.Builder()
             .setLegacyMode(true)
-            .setConnectable(false)
-            .setScannable(false)
+            .setConnectable(connectable)
+            .setScannable(connectable)
             .setInterval(AdvertisingSetParameters.INTERVAL_MEDIUM)
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_MEDIUM)
             .build()

@@ -7,6 +7,9 @@ import java.net.InetAddress
 fun InetAddress.isRoutableForPeers(): Boolean =
     !isLoopbackAddress && !isLinkLocalAddress && !isAnyLocalAddress && !isMulticastAddress
 
+// The Android LLTS runtime binds an IPv4 socket.
+internal fun InetAddress.isLltsEndpoint(): Boolean = this is Inet4Address && isRoutableForPeers()
+
 fun InetAddress.toSocketAddressString(port: Int): String = when (this) {
     is Inet6Address -> "[${hostAddress?.substringBefore('%')}]:$port"
     else -> "$hostAddress:$port"

@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.crownos.link.util.FileNames
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -31,7 +34,7 @@ object OutgoingFiles {
     }
 
     /** Copies the document at `uri`; `null` when it cannot be read. */
-    fun copy(context: Context, uri: Uri): OutgoingFile? {
+    suspend fun copy(context: Context, uri: Uri): OutgoingFile? {
         val resolver = context.contentResolver
         val name = runCatching {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -39,11 +42,28 @@ object OutgoingFiles {
             }
         }.getOrNull()
         val outgoing = runCatching { create(context, name ?: FALLBACK_NAME) }.getOrNull() ?: return null
-        val copied = runCatching {
-            resolver.openInputStream(uri)?.use { input -> outgoing.file.outputStream().use { input.copyTo(it) } }
-        }.getOrNull() != null
-        if (!copied) outgoing.delete()
-        return outgoing.takeIf { copied }
+        var copied = false
+        try {
+            resolver.openInputStream(uri)?.use { input ->
+                outgoing.file.outputStream().use { output ->
+                    val buffer = ByteArray(128 * 1024)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                    }
+                }
+            } ?: return null
+            copied = true
+            return outgoing
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        } finally {
+            if (!copied) outgoing.delete()
+        }
     }
 
     /** Removes copies a previous run left behind. */

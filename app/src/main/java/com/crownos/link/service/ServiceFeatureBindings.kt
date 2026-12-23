@@ -15,6 +15,7 @@ import com.crownos.link.phone.ContactCounterSource
 import com.crownos.link.phone.PhoneObservers
 import com.crownos.link.phone.PhoneRequestHandler
 import com.crownos.link.privileged.PrivilegedWiring
+import com.crownos.link.share.ShareTargets
 import com.crownos.link.signals.BlobRequestHandler
 import com.crownos.link.signals.CounterSource
 import com.crownos.link.signals.CountersPublisher
@@ -47,6 +48,8 @@ abstract class ServiceFeatureBindings {
     @Binds @IntoSet abstract fun privileged(feature: PrivilegedWiring): ServiceFeature
     @Binds @IntoSet abstract fun mediaStreams(feature: MediaSessionRouter): ServiceFeature
     @Binds @IntoSet abstract fun files(feature: FileReceiver): ServiceFeature
+    @Binds @IntoSet abstract fun shareTargets(feature: ShareTargets): ServiceFeature
+    @Binds @IntoSet abstract fun deviceLanes(feature: DeviceLanes): ServiceFeature
     @Binds @IntoSet abstract fun cursorHandoff(feature: CursorHandoff): ServiceFeature
     @Binds @IntoSet abstract fun unicursorCommands(handler: InputRouter): PeerCommandHandler
     @Binds @IntoSet abstract fun fileCommands(handler: FileReceiver): PeerCommandHandler

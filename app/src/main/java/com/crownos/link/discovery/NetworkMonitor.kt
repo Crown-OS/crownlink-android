@@ -8,7 +8,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import androidx.core.content.ContextCompat
-import com.crownos.link.util.isRoutableForPeers
+import com.crownos.link.util.isLltsEndpoint
 import com.crownos.link.util.plainHost
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.json.JsonArray
@@ -75,7 +75,7 @@ class NetworkMonitor @Inject constructor(@ApplicationContext private val context
         NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
             .filter { it.isUp && !it.isLoopback }
             .flatMap { it.inetAddresses.toList() }
-            .filter { it.isRoutableForPeers() }
+            .filter { it.isLltsEndpoint() }
             .mapNotNull { it.plainHost() }
             .distinct()
     }.getOrDefault(emptyList())

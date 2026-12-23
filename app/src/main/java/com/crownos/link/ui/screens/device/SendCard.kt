@@ -27,7 +27,7 @@ import com.crownos.link.ui.layout.SettingsDivider
 private const val ANY_DOCUMENT = "*/*"
 
 @Composable
-fun SendCard(peerName: String, outgoing: OutgoingTransfer?, onSendDocuments: (List<Uri>) -> Unit, onDismissFailure: () -> Unit) {
+fun SendCard(peerName: String, outgoing: OutgoingTransfer?, onSendDocuments: (List<Uri>) -> Unit, onDismissFailure: () -> Unit, onCancel: (OutgoingTransfer) -> Unit) {
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) onSendDocuments(uris)
@@ -41,6 +41,9 @@ fun SendCard(peerName: String, outgoing: OutgoingTransfer?, onSendDocuments: (Li
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SettingRow("Sending ${outgoing.fileName}", description = progressText(context, outgoing), icon = CrownIcons.FileUp)
                     CrownProgressBar(outgoing.fraction, Modifier.fillMaxWidth())
+                    if (outgoing.transferId != 0L) {
+                        CrownButton("Cancel", { onCancel(outgoing) }, size = ButtonSize.Small)
+                    }
                 }
             }
             SettingsDivider()

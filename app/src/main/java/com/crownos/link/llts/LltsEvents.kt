@@ -108,7 +108,32 @@ sealed interface LltsEvent {
     @SerialName("input")
     data class Input(val peer: String, val timeMs: Long, val events: List<JsonElement>) : LltsEvent
 
-    /** The peer sends a file over ffsp; `host` is where its ffsp listener waits, if known. */
+    @Serializable
+    @SerialName("fileReceiving")
+    data class FileReceiving(
+        val peer: String,
+        val transferId: Long,
+        val name: String,
+        val delivered: Long,
+        val total: Long,
+    ) : LltsEvent
+
+    @Serializable
+    @SerialName("fileReceived")
+    data class FileReceived(val peer: String, val path: String, val transferId: Long = 0) : LltsEvent
+
+    @Serializable
+    @SerialName("fileSent")
+    data class FileSent(val peer: String, val source: String, val transferId: Long = 0) : LltsEvent
+
+    @Serializable
+    @SerialName("fileProgress")
+    data class FileProgress(val peer: String, val source: String, val delivered: Long, val total: Long, val transferId: Long = 0) : LltsEvent
+
+    @Serializable
+    @SerialName("fileFailed")
+    data class FileFailed(val peer: String, val reason: String, val source: String? = null, val transferId: Long = 0) : LltsEvent
+
     @Serializable
     @SerialName("fileOffer")
     data class FileOffer(val peer: String, val transferId: Long, val host: String? = null) : LltsEvent

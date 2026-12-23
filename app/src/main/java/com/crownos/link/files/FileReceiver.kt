@@ -14,13 +14,14 @@ import com.crownos.link.settings.AppPreferences
 import com.crownos.fileshare.ffsp.Ffsp
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
@@ -41,6 +42,7 @@ data class IncomingTransfer(
     val deliveredBytes: Long,
     val totalBytes: Long,
     val failure: String? = null,
+    val transferId: Long = 0,
 ) {
     val fraction: Float get() = if (totalBytes > 0) deliveredBytes.toFloat() / totalBytes else 0f
 }
@@ -60,9 +62,18 @@ class FileReceiver @Inject constructor(
     private val currentState = MutableStateFlow<IncomingTransfer?>(null)
     val current: StateFlow<IncomingTransfer?> = currentState.asStateFlow()
 
+    private val laneState = MutableStateFlow<Map<Long, IncomingTransfer>>(emptyMap())
+    val receiving = laneState.asStateFlow()
+
+    fun cancel(transfer: IncomingTransfer) {
+        if (transfer.transferId != 0L) runtime.cancelFile(transfer.peer, transfer.transferId)
+    }
+
     private val recentState = MutableStateFlow<List<ReceivedFile>>(emptyList())
     val recent: StateFlow<List<ReceivedFile>> = recentState.asStateFlow()
 
+    private val verifiedInbox = File(context.filesDir, "llts/received")
+    private val publishing = Mutex()
     private val stateDirectory = File(context.filesDir, "ffsp")
     private val inbox = File(stateDirectory, "inbox")
     private var scope: CoroutineScope? = null
@@ -78,7 +89,32 @@ class FileReceiver @Inject constructor(
     override fun start(scope: CoroutineScope) {
         if (offers != null) return
         this.scope = scope
-        offers = scope.launch { runtime.events.filterIsInstance<LltsEvent.FileOffer>().collect(::receive) }
+        offers = scope.launch {
+            launch(Dispatchers.IO) {
+                verifiedInbox.listFiles()?.filter { it.isFile && !it.isHidden }?.forEach { file ->
+                    publishVerified(LltsEvent.FileReceived("", file.absolutePath))
+                }
+            }
+            runtime.events.collect { event ->
+                when (event) {
+                    is LltsEvent.FileOffer -> receive(event)
+                    is LltsEvent.FileReceiving -> {
+                        val name = devices.devices.value.firstOrNull { it.id == event.peer }?.name ?: "Your computer"
+                        val transfer = IncomingTransfer(event.peer, name, event.name, event.delivered, event.total, transferId = event.transferId)
+                        laneState.update { it + (event.transferId to transfer) }
+                    }
+                    is LltsEvent.FileFailed -> if (event.source == null && event.transferId != 0L) {
+                        laneState.update { it - event.transferId }
+                        notifications.failed(event.reason)
+                    }
+                    is LltsEvent.FileReceived -> {
+                        laneState.update { it - event.transferId }
+                        launch(Dispatchers.IO) { publishVerified(event) }
+                    }
+                    else -> Unit
+                }
+            }
+        }
     }
 
     override fun handle(peer: String, command: PeerCommand): Boolean = command is PeerCommand.FileOffer
@@ -88,7 +124,24 @@ class FileReceiver @Inject constructor(
     override fun stop() {
         offers?.cancel()
         offers = null
+        laneState.value = emptyMap()
         finish()
+    }
+
+    private suspend fun publishVerified(event: LltsEvent.FileReceived) = publishing.withLock {
+        val source = runCatching { File(event.path).canonicalFile }.getOrNull() ?: return@withLock
+        val folder = runCatching { verifiedInbox.canonicalFile }.getOrNull() ?: return@withLock
+        if (source.parentFile != folder || !source.isFile || source.isHidden) return@withLock
+        val length = source.length()
+        val uri = runCatching { DownloadsPublisher.publish(context, source, source.name) }.getOrNull()
+        if (uri == null) {
+            notifications.failed("Could not save the file to Downloads")
+            return@withLock
+        }
+        val received = ReceivedFile(event.peer, source.name, uri, length)
+        recentState.update { (listOf(received) + it).take(RECENT_LIMIT) }
+        val name = devices.devices.value.firstOrNull { it.id == event.peer }?.name ?: "Your computer"
+        notifications.received(name, received)
     }
 
     private fun receive(offer: LltsEvent.FileOffer) {

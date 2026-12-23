@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The strings that crownlink-linux sends in accessory_identity.rs. -->
+<resources>
+    <usb-accessory manufacturer="CrownOS" model="CrownLink" version="1" />
+</resources>

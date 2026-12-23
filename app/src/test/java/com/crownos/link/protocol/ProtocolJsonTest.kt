@@ -13,7 +13,7 @@ class ProtocolJsonTest {
     fun startConfigUsesTheBridgeFieldNames() {
         val config = StartConfig("Pixel", "9", DeviceClass.Phone, videoCodecs = listOf(VideoCodec.Hevc, VideoCodec.H264), features = listOf(Feature.Battery))
         assertEquals(
-            json("""{"name":"Pixel","model":"9","class":"Phone","port":47470,"videoCodecs":["Hevc","H264"],"audioCodecs":["Opus"],"features":["Battery"]}"""),
+            json("""{"name":"Pixel","model":"9","class":"Phone","port":47470,"videoCodecs":["Hevc","H264"],"audioCodecs":["Opus"],"features":["Battery"],"powerSaver":false}"""),
             json(config.toJson()),
         )
     }

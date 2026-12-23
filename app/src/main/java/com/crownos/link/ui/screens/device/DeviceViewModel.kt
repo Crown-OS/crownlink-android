@@ -71,6 +71,13 @@ class DeviceViewModel @AssistedInject constructor(
         .map { it?.takeIf { transfer -> transfer.peer == deviceId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
+    val receiving = files.receiving
+        .map { all -> all.values.filter { it.peer == deviceId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
+
+    fun cancelReceipt(transfer: IncomingTransfer) = files.cancel(transfer)
+    fun cancelSend(transfer: OutgoingTransfer) = pusher.cancel(transfer)
+
     val receivedFiles: StateFlow<List<ReceivedFile>> = files.recent
         .map { all -> all.filter { it.peer == deviceId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())

@@ -15,6 +15,8 @@ import com.crownos.link.protocol.StartConfig
 import com.crownos.link.protocol.Topic
 import com.crownos.link.settings.AppPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -105,6 +107,21 @@ class LltsRuntime @Inject constructor(
         start()
     }
 
+    suspend fun sendFile(peer: String, path: String): Long = withContext(Dispatchers.IO) {
+        Llts.nativeSendFile(handle, peer, path)
+    }
+
+    fun cancelFile(peer: String, transferId: Long) {
+        call("cancelFile", Unit) { Llts.nativeCancelFile(it, peer, transferId) }
+    }
+
+    fun advertiseL2cap(peer: String, psm: Int) {
+        call("advertiseL2cap", Unit) { Llts.nativeAdvertisePsm(it, peer, psm) }
+    }
+
+    fun openLane(peer: String, medium: Int): android.os.ParcelFileDescriptor =
+        android.os.ParcelFileDescriptor.adoptFd(Llts.nativeOpenLane(handle, peer, medium))
+
     private fun dispatch(event: LltsEvent) {
         when (event) {
             is LltsEvent.Ready -> statusFlow.value = RuntimeStatus.Running(event.deviceId, event.port)
@@ -121,6 +138,7 @@ class LltsRuntime @Inject constructor(
         `class` = if (context.resources.configuration.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP) DeviceClass.Tablet else DeviceClass.Phone,
         videoCodecs = CodecProbe.hardwareVideoCodecs(),
         features = Feature.entries,
+        powerSaver = context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true,
     )
 
     private inline fun <T> call(operation: String, fallback: T, block: (Long) -> T): T {
